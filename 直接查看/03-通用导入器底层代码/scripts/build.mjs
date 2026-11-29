@@ -37,6 +37,13 @@ import {
 } from '../src/import-foundation/component-package.mjs';
 
 const root = process.cwd();
+const projectScope = await fs.readFile(path.join(root, 'import-scope.json'), 'utf8')
+  .then(JSON.parse)
+  .catch((error) => {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  });
+const projectHome = projectScope ? new URL(projectScope.sourceUrl) : null;
 const stageOnly = process.argv.includes('--stage-only');
 const selectedBuildRoutes = new Set(
   process.argv.filter((item) => item.startsWith('--route=')).map((item) => item.slice('--route='.length)),
@@ -278,13 +285,15 @@ await fs.mkdir(path.join(dist, 'vendor'), { recursive: true });
 await fs.mkdir(path.join(dist, 'replay'), { recursive: true });
 await fs.mkdir(path.join(dist, 'interactive'), { recursive: true });
 const localDocumentRoutes = await publishFrozenDocuments(documentPreflight.documents, { outputDir: dist });
-const tscEntry = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
-const tsc = spawnSync(process.execPath, [tscEntry, '-p', 'tsconfig.build.json', '--outDir', path.join(dist, 'app')], { cwd: root, stdio: 'inherit' });
-if (tsc.status !== 0) process.exit(tsc.status ?? 1);
-for (const file of ['index.css', 'design-tokens.css', 'component-styles.css', 'layout.css']) {
-  await fs.copyFile(path.join(root, 'src', file), path.join(dist, 'app', file));
+if (!projectHome) {
+  const tscEntry = path.join(root, 'node_modules', 'typescript', 'bin', 'tsc');
+  const tsc = spawnSync(process.execPath, [tscEntry, '-p', 'tsconfig.build.json', '--outDir', path.join(dist, 'app')], { cwd: root, stdio: 'inherit' });
+  if (tsc.status !== 0) process.exit(tsc.status ?? 1);
+  for (const file of ['index.css', 'design-tokens.css', 'component-styles.css', 'layout.css']) {
+    await fs.copyFile(path.join(root, 'src', file), path.join(dist, 'app', file));
+  }
+  await fs.copyFile(path.join(root, 'vendor', 'react-poc-runtime.js'), path.join(dist, 'vendor', 'react-poc-runtime.js'));
 }
-await fs.copyFile(path.join(root, 'vendor', 'react-poc-runtime.js'), path.join(dist, 'vendor', 'react-poc-runtime.js'));
 for (const manifestName of ['routes.json', 'routes-mobile.json', 'interaction-routes.json']) {
   try {
     const sourceManifestPath = path.join(sourceReplayDir, manifestName);
@@ -346,15 +355,23 @@ for (const [alias, capturedRoute] of Object.entries(interactionRoutes.aliases ||
 await fs.writeFile(replayRoutesPath, `${JSON.stringify(replayRoutes, null, 2)}\n`, 'utf8');
 let mobileReplayRoutes = {};
 try { mobileReplayRoutes = JSON.parse(await fs.readFile(path.join(dist, 'replay', 'routes-mobile.json'), 'utf8')); } catch {}
-const interactionCss = await fs.readFile(path.join(root, 'src', 'interactive', 'runtime.css'), 'utf8');
-const interactionJs = await fs.readFile(path.join(root, 'src', 'interactive', 'runtime.js'), 'utf8');
-await fs.writeFile(path.join(dist, 'interactive', 'runtime.css'), interactionCss, 'utf8');
-await fs.writeFile(path.join(dist, 'interactive', 'runtime.js'), interactionJs, 'utf8');
-const localePack = await fs.readFile(path.join(root, 'src', 'localization', 'coco-pack.js'), 'utf8');
-const localeService = await fs.readFile(path.join(root, 'src', 'localization', 'locale-service.js'), 'utf8');
-const inlineScript = (tag, source) => `<script data-matbox-locale-${tag}>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
-const interactionRouteConfig = `<script data-matbox-interaction-routes>window.__matboxInteractionRoutes=${JSON.stringify(interactionRoutes).replace(/<\/script/gi, '<\\/script')};</script>`;
-const interactionTags = `${inlineScript('pack', localePack)}${inlineScript('service', localeService)}${interactionRouteConfig}<link rel="stylesheet" href="/interactive/runtime.css"><script defer src="/interactive/runtime.js"></script>`;
+let interactionTags = '';
+if (projectHome && projectScope.localInteractionRuntime === true) {
+  const runtime = await fs.readFile(path.join(root, 'src', 'interactive', 'runtime.js'));
+  const hash = crypto.createHash('sha256').update(runtime).digest('hex');
+  await fs.writeFile(path.join(dist, 'interactive', 'runtime.js'), runtime);
+  interactionTags = '<script defer src="/interactive/runtime.js?v=' + hash + '"></script>';
+} else if (!projectHome) {
+  const interactionCss = await fs.readFile(path.join(root, 'src', 'interactive', 'runtime.css'), 'utf8');
+  const interactionJs = await fs.readFile(path.join(root, 'src', 'interactive', 'runtime.js'), 'utf8');
+  await fs.writeFile(path.join(dist, 'interactive', 'runtime.css'), interactionCss, 'utf8');
+  await fs.writeFile(path.join(dist, 'interactive', 'runtime.js'), interactionJs, 'utf8');
+  const localePack = await fs.readFile(path.join(root, 'src', 'localization', 'coco-pack.js'), 'utf8');
+  const localeService = await fs.readFile(path.join(root, 'src', 'localization', 'locale-service.js'), 'utf8');
+  const inlineScript = (tag, source) => `<script data-matbox-locale-${tag}>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
+  const interactionRouteConfig = `<script data-matbox-interaction-routes>window.__matboxInteractionRoutes=${JSON.stringify(interactionRoutes).replace(/<\/script/gi, '<\\/script')};</script>`;
+  interactionTags = `${inlineScript('pack', localePack)}${inlineScript('service', localeService)}${interactionRouteConfig}<link rel="stylesheet" href="/interactive/runtime.css"><script defer src="/interactive/runtime.js"></script>`;
+}
 const stripCapturedExecutableScripts = (html) => html.replace(/<script\b([^>]*)>[\s\S]*?<\/script>/gi, (full, attributes) => {
   const type = attributes.match(/\btype=["']([^"']+)["']/i)?.[1]?.toLowerCase() || '';
   return type === 'application/json' || type === 'application/ld+json' || type === 'application/x-matbox-disabled' ? full : '';
@@ -404,6 +421,9 @@ for (const replayFile of new Set([...Object.values(replayRoutes), ...Object.valu
     .replace(/<script data-matbox-interactive>[\s\S]*?<\/script>/g, '');
   const frozenDocument = stripCaptureRevealStyles(stripCapturedExecutableScripts(withoutPreviousInjection));
   const sourceOrigin = new URL(referenceUrl ?? sourceBase).origin;
+  if (projectHome && sourceOrigin !== projectHome.origin) {
+    throw new Error(`Captured origin does not match project scope: ${sourceOrigin}`);
+  }
   if (sourceOrigin) {
     detectedSourceOrigins.add(sourceOrigin);
   }
@@ -529,7 +549,7 @@ const importFoundationWorkDir = path.join(componentLibraryDir, '.analysis-work',
 const importFoundationAccumulator = await createDiskBackedImportFoundation({
   platform: 'web',
   sourceOrigin: foundationSourceOrigin,
-  importRunId: process.env.MATBOX_IMPORT_RUN_ID || 'coco-build',
+  importRunId: process.env.MATBOX_IMPORT_RUN_ID || (projectHome ? crypto.randomUUID() : 'coco-build'),
   workDir: importFoundationWorkDir,
   outputPath: path.join(componentLibraryDir, 'import-foundation.json'),
 });
@@ -726,17 +746,26 @@ await fs.writeFile(path.join(componentLibraryDir, 'asset-manifest.json'), `${JSO
 await fs.writeFile(path.join(componentLibraryDir, 'component-registry.json'), `${JSON.stringify(componentVariants.registry, null, 2)}\n`, 'utf8');
 await fs.writeFile(path.join(componentLibraryDir, 'page-compositions.json'), `${JSON.stringify(publishedCompositions.compositions, null, 2)}\n`, 'utf8');
 await fs.writeFile(path.join(componentLibraryDir, 'component-report.json'), `${JSON.stringify(componentArtifacts.report, null, 2)}\n`, 'utf8');
-const componentDir = path.join(dist, 'app', 'components');
-const pageDir = path.join(dist, 'app', 'pages');
-const stripModuleSyntax = (source) => source.replace(/^import .*?;\n/gm, '').replace(/\bexport\s+(?=(function|const|let|var|class)\b)/g, '');
-const componentFiles = (await fs.readdir(componentDir)).filter((name) => name.endsWith('.js')).sort();
-const pageFiles = (await fs.readdir(pageDir)).filter((name) => name.endsWith('.js')).sort();
-const chunks = [];
-for (const name of componentFiles) chunks.push(stripModuleSyntax(await fs.readFile(path.join(componentDir, name), 'utf8')));
-for (const name of pageFiles) chunks.push(stripModuleSyntax(await fs.readFile(path.join(pageDir, name), 'utf8')));
-chunks.push(stripModuleSyntax(await fs.readFile(path.join(dist, 'app', 'main.js'), 'utf8')));
-await fs.writeFile(path.join(dist, 'app.js'), chunks.join('\n'), 'utf8');
-await fs.writeFile(path.join(dist, 'index.html'), '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app/index.css"></head><body><div id="root"></div><script src="/vendor/react-poc-runtime.js"></script><script src="/app.js"></script></body></html>\n');
+if (projectHome) {
+  const homeFile = replayRoutes[projectHome.pathname + projectHome.search];
+  if (homeFile) {
+    await fs.copyFile(path.join(dist, 'replay', homeFile), path.join(dist, 'index.html'));
+  } else if (!stageOnly || selectedBuildRoutes.size === 0) {
+    throw new Error(`Project homepage is missing from the route manifest: ${projectHome.pathname}`);
+  }
+} else {
+  const componentDir = path.join(dist, 'app', 'components');
+  const pageDir = path.join(dist, 'app', 'pages');
+  const stripModuleSyntax = (source) => source.replace(/^import .*?;\n/gm, '').replace(/\bexport\s+(?=(function|const|let|var|class)\b)/g, '');
+  const componentFiles = (await fs.readdir(componentDir)).filter((name) => name.endsWith('.js')).sort();
+  const pageFiles = (await fs.readdir(pageDir)).filter((name) => name.endsWith('.js')).sort();
+  const chunks = [];
+  for (const name of componentFiles) chunks.push(stripModuleSyntax(await fs.readFile(path.join(componentDir, name), 'utf8')));
+  for (const name of pageFiles) chunks.push(stripModuleSyntax(await fs.readFile(path.join(pageDir, name), 'utf8')));
+  chunks.push(stripModuleSyntax(await fs.readFile(path.join(dist, 'app', 'main.js'), 'utf8')));
+  await fs.writeFile(path.join(dist, 'app.js'), chunks.join('\n'), 'utf8');
+  await fs.writeFile(path.join(dist, 'index.html'), '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/app/index.css"></head><body><div id="root"></div><script src="/vendor/react-poc-runtime.js"></script><script src="/app.js"></script></body></html>\n');
+}
 if (!routeLinkAudit.pass && !stageOnly) {
   throw new Error(`Captured route link gate failed: ${JSON.stringify(routeLinkAudit.failures.slice(0, 20))}`);
 }

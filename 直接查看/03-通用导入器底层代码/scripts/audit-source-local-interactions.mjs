@@ -379,7 +379,7 @@ const localPort = process.env.MATBOX_LOCAL_ORIGIN ? null : await freePort();
 const localOrigin = process.env.MATBOX_LOCAL_ORIGIN || `http://127.0.0.1:${localPort}`;
 const debugPort = await freePort();
 let profile = await fs.mkdtemp(path.join(os.tmpdir(), 'matbox-source-local-clicks-'));
-const server = localPort ? spawn(process.execPath, ['scripts/serve.mjs', '--port', String(localPort)], { cwd: root, stdio: 'pipe' }) : null;
+const server = localPort ? spawn(process.execPath, [path.join(import.meta.dirname, 'serve.mjs'), '--port', String(localPort)], { cwd: root, stdio: 'pipe' }) : null;
 function spawnIsolatedChrome(profilePath) {
   return spawn(chromePath, [
     '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
@@ -397,6 +397,14 @@ const interactionTiming = createInteractionTiming();
 
 async function configureCdp(client) {
   await client.ready;
+  if (process.env.MATBOX_READ_ONLY_INTERACTIONS === '1') {
+    client.on('Fetch.requestPaused', ({requestId, request}) => {
+      const read = ['GET', 'HEAD', 'OPTIONS'].includes(request.method);
+      client.call(read ? 'Fetch.continueRequest' : 'Fetch.failRequest',
+        read ? {requestId} : {requestId,errorReason:'BlockedByClient'}).catch(() => {});
+    });
+    await client.call('Fetch.enable', {patterns:[{urlPattern:'*',requestStage:'Request'}]});
+  }
   await client.call('Page.enable');
   await client.call('Runtime.enable');
   await client.call('Emulation.setDeviceMetricsOverride', auditViewport);

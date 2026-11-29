@@ -1,3 +1,5 @@
+import { classifyScopedLinks } from './scoped-route-inventory.mjs';
+
 export function isCaptureCandidateRoute(route) {
   const value = String(route || '').trim();
   if (!value.startsWith('/') || value.startsWith('//')) return false;
@@ -6,7 +8,11 @@ export function isCaptureCandidateRoute(route) {
   return true;
 }
 
-export function mergeRouteClosure(inventoryRoutes, uncapturedRoutes) {
+export function mergeRouteClosure(inventoryRoutes, uncapturedRoutes, scope) {
+  if (scope) {
+    const { routes } = classifyScopedLinks([...(inventoryRoutes || []), ...(uncapturedRoutes || [])], scope.sourceUrl, scope);
+    return routes.filter((route) => isCaptureCandidateRoute(route.split('?')[0]));
+  }
   return [...new Set([
     ...(inventoryRoutes || []),
     ...(uncapturedRoutes || []).filter(isCaptureCandidateRoute),

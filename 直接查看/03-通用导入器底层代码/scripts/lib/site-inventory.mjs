@@ -1,4 +1,9 @@
 import { retryTransient } from './pipeline-budget.mjs';
+import { createHash } from 'node:crypto';
+
+export function scopedRouteFilename(route) {
+  return 'route-' + createHash('sha256').update(route).digest('hex') + '.html';
+}
 
 const EXCLUDED_PREFIXES = [
   '/cart', '/account', '/checkout', '/checkouts', '/challenge', '/localization',

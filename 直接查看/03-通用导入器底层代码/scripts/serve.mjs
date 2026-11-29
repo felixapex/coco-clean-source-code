@@ -49,4 +49,4 @@ const server = http.createServer(async (req, res) => {
     res.end(body);
   } catch (error) { res.writeHead(500); res.end(String(error)); }
 });
-server.listen(port, host, () => console.log('MATBOX_POC_SERVER http://' + host + ':' + port));
+server.listen(port, host, () => console.log('MATBOX_POC_SERVER http://' + host + ':' + server.address().port));

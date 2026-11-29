@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { compileVerificationEvidence } from './lib/verification-evidence-compiler.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = process.argv.includes('--project-cwd') ? process.cwd() : path.resolve(import.meta.dirname, '..');
 
 function argumentsByName(argv = process.argv.slice(2)) {
   const values = new Map();

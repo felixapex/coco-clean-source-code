@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+test('scoped stage builds the project homepage without sample templates or sample scripts', async (t) => {
+  const project = await fs.mkdtemp(path.join(os.tmpdir(), 'web-project-build-'));
+  t.after(() => fs.rm(project, { recursive: true, force: true }));
+  const replay = path.join(project, 'src', 'replay');
+  await fs.mkdir(replay, { recursive: true });
+  const sourceUrl = 'https://example.test/ww/en.html';
+  const scope = { sourceUrl, sitemapUrl: 'https://example.test/ww/en/sitemap.xml', routePrefix: '/ww/en/' };
+  await fs.writeFile(path.join(project, 'import-scope.json'), JSON.stringify(scope));
+  await fs.mkdir(path.join(project, 'artifacts', 'full-site-audit'), { recursive: true });
+  await fs.writeFile(path.join(replay, 'routes.json'), JSON.stringify({ '/ww/en.html': 'home.html' }));
+  await fs.writeFile(path.join(replay, 'home.html'), `<!doctype html><html><head><base href="${sourceUrl}"><title>Fixture catalogue</title></head><body><main><section data-matbox-component-x="0" data-matbox-component-y="0" data-matbox-component-width="1440" data-matbox-component-height="100" data-matbox-component-parent-width="1440" data-matbox-component-parent-height="900" data-matbox-component-display="block" data-matbox-component-viewport="desktop" data-matbox-component-viewport-width="1440" data-matbox-component-viewport-height="900"><h1>Fixture catalogue</h1></section></main></body></html>`);
+  const build = fileURLToPath(new URL('../scripts/build.mjs', import.meta.url));
+  await promisify(execFile)(process.execPath, [build, '--stage-only', '--staging-dir=stage'], { cwd: project });
+  const stage = path.join(project, 'stage');
+  const home = await fs.readFile(path.join(stage, 'index.html'), 'utf8');
+  assert.equal(home, await fs.readFile(path.join(stage, 'replay', 'home.html'), 'utf8'));
+  assert.match(home, /Fixture catalogue/);
+  assert.doesNotMatch(home, /data-matbox-locale|\/interactive\/runtime|react-poc-runtime|Coco Republic/i);
+  const marker = JSON.parse(await fs.readFile(path.join(stage, 'UNVERIFIED-STAGING.json'), 'utf8'));
+  assert.equal(marker.publishable, false);
+  await assert.rejects(fs.stat(path.join(project, 'dist')), { code: 'ENOENT' });
+});

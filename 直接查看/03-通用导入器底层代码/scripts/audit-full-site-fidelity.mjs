@@ -3,7 +3,8 @@ import path from 'node:path';
 import { capturePage, capturePageBatch, capturePagePool } from '../src/import-core/capture/chromium-capture.mjs';
 import pngjs from 'pngjs';
 import { evaluateFidelityGate, visualReadinessParity } from './lib/fidelity-gate.mjs';
-import { routeFilename } from './lib/site-inventory.mjs';
+import { routeFilename as legacyFilename, scopedRouteFilename } from './lib/site-inventory.mjs';
+const routeFilename = process.argv.includes('--project-cwd') ? scopedRouteFilename : legacyFilename;
 import { evaluatePipelineBudget, resolveWorkerCount, retryTransient } from './lib/pipeline-budget.mjs';
 import { validateCapturedPage } from './lib/capture-validation.mjs';
 import { stableStateExpression, afterSettleStateExpression } from './lib/capture-state.mjs';
@@ -14,7 +15,7 @@ import { resolveSourceOrigin } from './lib/source-origin.mjs';
 import { fidelityViewports } from './lib/audit-viewports.mjs';
 
 const { PNG } = pngjs;
-const root = path.resolve(import.meta.dirname, '..');
+const root = process.argv.includes('--project-cwd') ? process.cwd() : path.resolve(import.meta.dirname, '..');
 const inventory = JSON.parse(await fs.readFile(path.join(root, 'artifacts', 'full-site-audit', 'route-inventory.json'), 'utf8'));
 const sourceOrigin = resolveSourceOrigin({ envValue: process.env.MATBOX_SOURCE_URL, inventorySource: inventory.source });
 const evidenceRoot = path.join(root, 'artifacts', 'full-site-audit', 'fidelity');
@@ -70,7 +71,10 @@ async function capture(url, viewport) {
 }
 
 function localUrlFor(route, viewportName) {
-  return `${localOrigin}${route}?full-site-audit=1&matbox-viewport=${viewportName}`;
+  const url = new URL(route, localOrigin);
+  url.searchParams.set('full-site-audit', '1');
+  url.searchParams.set('matbox-viewport', viewportName);
+  return url.href;
 }
 
 async function auditCell(route, viewportName, viewport, capturedLocal) {

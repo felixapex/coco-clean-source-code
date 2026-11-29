@@ -10,7 +10,7 @@ import {
   selectRepresentativeComponents,
 } from './lib/dynamic-component-verifier.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = process.argv.includes('--project-cwd') ? process.cwd() : path.resolve(import.meta.dirname, '..');
 const distName = process.env.MATBOX_DIST_DIR || '.dist-staging-30856';
 const distRoot = path.resolve(root, distName);
 const chromePath = process.env.MATBOX_CHROMIUM_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
@@ -251,7 +251,7 @@ await fs.mkdir(outputRoot, { recursive: true });
 const sitePort = await freePort();
 const debugPort = await freePort();
 const profileDir = await fs.mkdtemp(path.join(os.tmpdir(), 'matbox-dynamic-component-'));
-const server = spawn(process.execPath, ['scripts/serve.mjs', '--port', String(sitePort)], {
+const server = spawn(process.execPath, [path.join(import.meta.dirname, 'serve.mjs'), '--port', String(sitePort)], {
   cwd: root,
   env: { ...process.env, MATBOX_DIST_DIR: distName },
   stdio: 'pipe',

@@ -134,7 +134,7 @@ function connectCdp(url) {
 const sitePort = await freePort();
 const debugPort = await freePort();
 const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'matbox-all-clicks-'));
-const server = spawn(process.execPath, ['scripts/serve.mjs', '--port', String(sitePort)], { cwd: root, stdio: 'pipe' });
+const server = spawn(process.execPath, [path.join(import.meta.dirname, 'serve.mjs'), '--port', String(sitePort)], { cwd: root, stdio: 'pipe' });
 const chrome = spawn(chromePath, [
   '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
   '--no-default-browser-check', '--edge-skip-compat-layer-relaunch', '--window-size=1920,1080',
@@ -183,9 +183,12 @@ try {
   async function navigate(route) {
     const result = await cdp.call('Page.navigate', { url: `http://127.0.0.1:${sitePort}${route}` });
     if (result.errorText) throw new Error(result.errorText);
+    const replayReady = process.argv.includes('--project-cwd')
+      ? "document.readyState === 'complete' && Boolean(document.querySelector('[data-matbox-render-freeze]'))"
+      : 'Boolean(window.MatboxInteractive?.version)';
     await waitFor(async () => {
       const ready = await evaluate(`document.readyState !== 'loading'
-        && Boolean(window.MatboxInteractive?.version)
+        && (${replayReady})
         && location.pathname.replace(/\\/$/, '') === ${JSON.stringify(auditedRoutePathname(route))}`);
       if (!ready) throw new Error(`Route not ready: ${route}`);
       return true;

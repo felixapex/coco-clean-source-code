@@ -1709,6 +1709,7 @@ async function collectArtifacts(client, options = {}) {
         : [];
       const componentEvidenceNodes = Array.from(new Set([
         ...document.querySelectorAll('.shopify-section, section, [data-widget-id], main > *, [role="main"] > *, main [id], [role="main"] [id], body > [id]'),
+        ...document.querySelectorAll('.aem-Grid > *, .cmp-container > *, header.experiencefragment, footer.experiencefragment'),
         ...genericComponentEvidenceNodes,
       ])).filter((node) => node instanceof HTMLElement);
       for (const node of componentEvidenceNodes) {
@@ -2035,6 +2036,7 @@ async function collectArtifacts(client, options = {}) {
       return {
         title: document.title,
         url: location.href,
+        navigationStatus: performance.getEntriesByType('navigation')[0]?.responseStatus ?? null,
         viewport: { width: innerWidth, height: innerHeight, devicePixelRatio },
         readyState: document.readyState,
         documentStyle: {
@@ -2465,9 +2467,15 @@ async function collectArtifacts(client, options = {}) {
           target.textContent = rewriteCssUrls(source.textContent);
           if (source.sheet) {
             try {
-              const cssText = Array.from(source.sheet.cssRules || []).map((rule) => rule.cssText).join('\\n');
-              if (cssText) {
-                target.textContent = rewriteCssUrls(cssText);
+              const liveRules = Array.from(source.sheet.cssRules, rule => rule.cssText);
+              const authored = new CSSStyleSheet();
+              authored.replaceSync(source.textContent);
+              // CSSOM serialization can change shorthand declarations when parsed again.
+              // Keep authored bytes unless page scripts have changed the actual rules.
+              const unchanged = authored.cssRules.length === liveRules.length
+                && liveRules.every((text, index) => text === authored.cssRules[index].cssText);
+              if (!unchanged) {
+                target.textContent = rewriteCssUrls(liveRules.join('\\n'));
                 target.setAttribute('data-matbox-frozen-cssom', 'true');
               }
             } catch {}

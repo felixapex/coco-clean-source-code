@@ -5,7 +5,7 @@ import { createServer } from 'node:net';
 import { auditedRoutePathname, classifyResponsiveFailures, findDuplicateTextOverlaps, findPrimaryContentRightBoundary, findSectionRightGaps } from './lib/responsive-layout-gate.mjs';
 import { assertSafeBrowserPath } from './lib/browser-binary-fetch.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = process.argv.includes('--project-cwd') ? process.cwd() : path.resolve(import.meta.dirname, '..');
 const chromePath = process.env.MATBOX_CHROMIUM_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 assertSafeBrowserPath(chromePath);
 const duplicateOverlapDetectorSource = findDuplicateTextOverlaps.toString();
@@ -141,7 +141,7 @@ const debugPort = await freePort();
 const browserProfilesRoot = path.join(root, 'artifacts', 'browser-profiles');
 await fs.mkdir(browserProfilesRoot, { recursive: true });
 const profile = await fs.mkdtemp(path.join(browserProfilesRoot, 'responsive-audit-'));
-const server = spawn(process.execPath, ['scripts/serve.mjs', '--port', String(sitePort)], {
+const server = spawn(process.execPath, [path.join(import.meta.dirname, 'serve.mjs'), '--port', String(sitePort)], {
   cwd: root,
   stdio: 'pipe',
   env: { ...process.env, MATBOX_STATIC_ROUTE_MANIFESTS: '1' },

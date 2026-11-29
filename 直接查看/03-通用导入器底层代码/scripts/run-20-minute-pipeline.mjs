@@ -12,6 +12,18 @@ const root = path.resolve(import.meta.dirname, '..');
 const importRequest = parseImportArguments(process.argv.slice(2));
 const importer = selectImporter(importRequest.platform);
 const importContext = await importer.prepare(importRequest);
+const projectArgs = process.argv.slice(2).filter(arg => arg === '--project' || arg.startsWith('--project='));
+if (projectArgs.length) {
+  if (projectArgs.length !== 1 || !projectArgs[0].startsWith('--project=') || !projectArgs[0].slice(10)) {
+    throw new Error('Expected one --project=<project-directory>');
+  }
+  const { runProjectImport } = await import('./lib/project-import-entry.mjs');
+  await runProjectImport(importContext, root, projectArgs[0].slice(10));
+} else {
+  await runBatchPipeline();
+}
+
+async function runBatchPipeline() {
 const sourceOrigin = importContext.sourceOrigin;
 const startedAt = Date.now();
 const workerCount = resolveWorkerCount(process.env.MATBOX_WORKERS);
@@ -165,3 +177,4 @@ const finalVerification = buildFinalVerificationReport({
 await writeFinalVerificationReport(path.join(output, 'recovery', 'coco', 'final-verification.json'), finalVerification);
 process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 if (failure) process.exitCode = 2;
+}

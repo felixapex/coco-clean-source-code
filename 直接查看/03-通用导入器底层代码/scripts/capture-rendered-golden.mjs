@@ -2,7 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { captureHtml, capturePageBatch, capturePagePool } from '../src/import-core/capture/chromium-capture.mjs';
 import { createInvalidCaptureError } from '../src/import-core/capture/capture-failure-policy.mjs';
-import { routeFilename } from './lib/site-inventory.mjs';
+import { routeFilename as legacyFilename, scopedRouteFilename } from './lib/site-inventory.mjs';
+const routeFilename = process.argv.includes('--project-cwd') ? scopedRouteFilename : legacyFilename;
 import { evaluatePipelineBudget, resolveWorkerCount } from './lib/pipeline-budget.mjs';
 import { validateCapturedPage } from './lib/capture-validation.mjs';
 import { stableStateExpression, closeDelayedPopupExpression, afterSettleStateExpression, afterTrustedCommerceClickExpression } from './lib/capture-state.mjs';
@@ -21,7 +22,7 @@ import {
 } from './lib/capture-batch-supervisor.mjs';
 import { recoveryFailuresFromCaptures, runTargetedRecovery } from './lib/targeted-recovery-runner.mjs';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = process.argv.includes('--project-cwd') ? process.cwd() : path.resolve(import.meta.dirname, '..');
 process.env.MATBOX_PERSISTENT_RESOURCE_CACHE_DIR ||= path.join(root, 'artifacts', 'full-site-audit', 'persistent-resource-cache');
 const inventoryPath = path.join(root, 'artifacts', 'full-site-audit', 'route-inventory.json');
 const inventory = JSON.parse(await fs.readFile(inventoryPath, 'utf8'));

@@ -9,7 +9,7 @@ export function validateCapturedHtml(value, options = {}) {
   const baseHref = html.match(/<base\s+[^>]*href=["']([^"']+)/i)?.[1] || '';
   const failures = [];
   if (!html || html.includes('\0')) failures.push('invalid-html-bytes');
-  if (mode === 'source' && !/^https:\/\//i.test(baseHref)) failures.push('missing-document-base');
+  if (mode === 'source' && !/^https:\/\//i.test(baseHref) && !/^http:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?\//i.test(baseHref)) failures.push('missing-document-base');
   if (mode === 'published' && baseHref !== '/') failures.push('missing-published-base');
   const hasExternalStylesheet = [...html.matchAll(/<link\b[^>]*>/gi)].some(([tag]) => {
     if (!/\brel=["'][^"']*\bstylesheet\b/i.test(tag)) return false;

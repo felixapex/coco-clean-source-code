@@ -263,23 +263,32 @@ function directElementOpenings(html, container) {
   const tokenPattern = /<!--[\s\S]*?-->|<![^>]*>|<\/?([a-zA-Z][\w:-]*)\b[^>]*>/g;
   tokenPattern.lastIndex = container.index + container.opening.length;
   const openings = [];
-  let depth = 0;
+  const parents = [];
+  const limit = container.endIndex ?? html.length;
   let activeDirect = null;
   for (let match = tokenPattern.exec(html); match; match = tokenPattern.exec(html)) {
+    if (match.index >= limit) break;
     if (!match[1]) continue;
     const tag = match[1].toLowerCase();
     const closing = /^<\//.test(match[0]);
     if (closing) {
-      if (depth === 0 && tag === containerTag) break;
-      if (depth === 1 && activeDirect) {
+      const parentIndex = parents.lastIndexOf(tag);
+      if (parentIndex === -1) {
+        if (tag === containerTag) {
+          if (activeDirect) activeDirect.endIndex = match.index;
+          break;
+        }
+        continue;
+      }
+      parents.length = parentIndex;
+      if (!parents.length && activeDirect) {
         activeDirect.endIndex = tokenPattern.lastIndex;
         activeDirect = null;
       }
-      depth = Math.max(0, depth - 1);
       continue;
     }
     const selfClosing = /\/\s*>$/.test(match[0]) || VOID_ELEMENTS.has(tag);
-    if (depth === 0) {
+    if (!parents.length) {
       const type = genericSectionType(match[0], tag, openings.length);
       const entry = {
         index: match.index,
@@ -291,8 +300,16 @@ function directElementOpenings(html, container) {
       else activeDirect = entry;
       openings.push(entry);
     }
-    if (!selfClosing) depth += 1;
+    if (!selfClosing) {
+      parents.push(tag);
+      if (['script', 'style', 'textarea', 'title'].includes(tag)) {
+        const closingPattern = new RegExp('</' + tag + '\\s*>', 'ig');
+        closingPattern.lastIndex = tokenPattern.lastIndex;
+        tokenPattern.lastIndex = closingPattern.exec(html)?.index ?? limit;
+      }
+    }
   }
+  if (activeDirect && !Number.isInteger(activeDirect.endIndex)) activeDirect.endIndex = limit;
   return openings;
 }
 
@@ -321,6 +338,10 @@ function isIgnoredGenericOpening(html, entry) {
     .split(/\s+/)
     .filter(Boolean) ?? [];
   if (id === 'searchspring-product' || classes.includes('sr-only')) return true;
+  if (classes.includes('ghost') && classes.includes('aem-gridcolumn') && Number.isInteger(entry.endIndex)) {
+    const body = html.slice(entry.index + entry.opening.length, entry.endIndex);
+    if (/^\s*<\/div\s*>$/i.test(body)) return true;
+  }
   const type = sourceType(entry.sourceSectionId);
   const widgetCandidate = type === 'widget';
   const emptyLayoutCandidate = type === 'div'
@@ -393,6 +414,8 @@ function isTransparentGenericWrapper(html, entry) {
     ?.toLowerCase()
     .split(/\s+/)
     .filter(Boolean) ?? [];
+  if (classes.some(name => ['cmp-container', 'aem-grid', 'responsivegrid'].includes(name))
+    && classes.every(name => /^(?:root|container|cmp-container|responsivegrid|aem-grid(?:column)?(?:--[\w-]+)?)$/.test(name))) return true;
   return classes.length > 0 && classes.every((name) => [
     'container', 'wrapper', 'main', 'full', 'page', 'page-content', 'content', 'top_level_container',
   ].includes(name));
@@ -411,7 +434,11 @@ function expandGenericSectionOpenings(html, container, depth = 0) {
 }
 
 function genericSectionOpenings(html) {
-  const containerMatch = /<(main)\b[^>]*>/i.exec(html) || /<(body)\b[^>]*>/i.exec(html);
+  const bodyMatch = /<(body)\b[^>]*>/i.exec(html);
+  const hasAemPageLayout = bodyMatch
+    && /<(?:div|main)\b[^>]*\sclass=["'][^"']*\bcmp-container\b/i.test(html)
+    && /<[a-z][\w:-]*\b[^>]*\sclass=["'][^"']*\baem-GridColumn\b/i.test(html);
+  const containerMatch = (hasAemPageLayout && bodyMatch) || /<(main)\b[^>]*>/i.exec(html) || bodyMatch;
   if (!containerMatch) return [];
   const container = {
     index: containerMatch.index,
@@ -420,7 +447,14 @@ function genericSectionOpenings(html) {
   };
   return expandGenericSectionOpenings(html, container)
     .map((entry, index) => {
-      const type = genericSectionType(entry.opening, entry.tag, index);
+      let type = genericSectionType(entry.opening, entry.tag, index);
+      if (hasAemPageLayout) {
+        if (['header', 'footer'].includes(entry.tag)) type = entry.tag;
+        if (/(?:^|\s)carousel(?:\s|$)/.test(openingAttribute(entry.opening, 'class'))) {
+          const markup = html.slice(entry.index, entry.endIndex);
+          if (/\bdata-cmp-is=["']carousel["']/i.test(markup) && /\bdata-cmp-hook-carousel=["']item["']/i.test(markup)) type = 'carousel';
+        }
+      }
       const widgetId = entry.opening.match(/\bdata-widget-id\s*=\s*(["'])([^"']+)\1/i)?.[2];
       const sourceSectionId = widgetId
         ? `widget-${widgetId}__${type}`

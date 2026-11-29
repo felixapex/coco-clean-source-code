@@ -83,6 +83,7 @@ scripts/lib/page-verification-evidence.mjs
 scripts/lib/persistent-retry-batches.mjs
 scripts/lib/pipeline-budget.mjs
 scripts/lib/pipeline-timing.mjs
+scripts/lib/project-import-entry.mjs
 scripts/lib/public-asset-manifest.mjs
 scripts/lib/published-route-closure.mjs
 scripts/lib/published-site-audit.mjs
@@ -102,6 +103,8 @@ scripts/lib/route-closure.mjs
 scripts/lib/route-inventory-cache.mjs
 scripts/lib/route-link-audit.mjs
 scripts/lib/route-manifest-cache.mjs
+scripts/lib/scoped-project-runner.mjs
+scripts/lib/scoped-route-inventory.mjs
 scripts/lib/self-verification-artifacts.mjs
 scripts/lib/self-verification-gate.mjs
 scripts/lib/site-inventory.mjs
@@ -254,6 +257,9 @@ tests/route-closure.test.mjs
 tests/route-inventory-cache.test.mjs
 tests/route-link-audit.test.mjs
 tests/route-manifest-cache.test.mjs
+tests/scoped-project-build.test.mjs
+tests/scoped-project-continuation.test.mjs
+tests/scoped-route-inventory.test.mjs
 tests/self-contained-build-source.test.mjs
 tests/self-contained-source.test.mjs
 tests/self-verification-artifacts.test.mjs
