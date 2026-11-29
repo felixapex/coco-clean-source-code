@@ -1,0 +1,12 @@
+{
+  "pass": true,
+  "failures": [],
+  "coverage": {
+    "components": 22,
+    "blocks": 275,
+    "leafBlocks": 73,
+    "blockContainers": 224,
+    "maxBlocksPerContainer": 6,
+    "pageReferences": 22
+  }
+}

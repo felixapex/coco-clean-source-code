@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "passName": "structure",
+  "passed": true,
+  "verifiedAt": "2026-11-28T23:23:23.063Z",
+  "details": {
+    "topDirectories": [
+      "01-COCO完整网站",
+      "02-COCO网站专用代码",
+      "03-通用导入器底层代码",
+      "04-COCO网站开发文档",
+      "05-通用底层开发文档",
+      "06-验收证据"
+    ],
+    "allFiles": 27291,
+    "distFiles": 26971,
+    "replayHtml": 1674,
+    "forbiddenFiles": 0
+  }
+}

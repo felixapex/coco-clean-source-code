@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "passName": "runtime",
+  "passed": true,
+  "verifiedAt": "2026-11-28T23:23:26.543Z",
+  "details": {
+    "microsoftEdgeUsed": false,
+    "routes": [
+      {
+        "route": "/",
+        "status": 200,
+        "bytes": 617805,
+        "pass": true
+      },
+      {
+        "route": "/bedroom/storage/dressers",
+        "status": 200,
+        "bytes": 1382765,
+        "pass": true
+      },
+      {
+        "route": "/-camden-bedside-table.html?sku=707941",
+        "status": 200,
+        "bytes": 733036,
+        "pass": true
+      },
+      {
+        "route": "/design-now-pay-later",
+        "status": 200,
+        "bytes": 473752,
+        "pass": true
+      }
+    ]
+  }
+}

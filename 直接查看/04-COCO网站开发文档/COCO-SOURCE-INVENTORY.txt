@@ -1,0 +1,14 @@
+src/interactive/runtime.css
+src/interactive/runtime.js
+src/localization/coco-pack.js
+src/restored-assets/meganav/bedroom.jpg
+src/restored-assets/meganav/clearance.jpg
+src/restored-assets/meganav/dining.jpg
+src/restored-assets/meganav/home-decor.webp
+src/restored-assets/meganav/lighting.jpg
+src/restored-assets/meganav/living.jpg
+src/restored-assets/meganav/outdoor.webp
+src/restored-assets/meganav/rugs.jpg
+src/restored-assets/meganav/sofas.webp
+src/restored-assets/sofa-meganav.png
+src/site-config/publish.json

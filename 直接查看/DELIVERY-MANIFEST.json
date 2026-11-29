@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "status": "local-review-not-uploaded",
+  "createdAt": "2026-11-28T23:09:37.581Z",
+  "canonicalProject": "实测/CocoRepublic_2026-10-22/generated-site-v1",
+  "website": {
+    "distFiles": 26971,
+    "replayHtml": 1674,
+    "sanitizedLocalePages": 1674,
+    "foreignHtmlFiles": 0
+  },
+  "cocoSource": {
+    "files": 14
+  },
+  "importerCore": {
+    "files": 278
+  },
+  "documentation": {
+    "coco": 4,
+    "core": 7
+  },
+  "excluded": [
+    "historical maintenance tools",
+    "old candidates",
+    "node_modules",
+    "browser caches",
+    "temporary screenshots",
+    "compressed source archives"
+  ]
+}

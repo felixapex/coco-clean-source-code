@@ -1,0 +1,17 @@
+{
+  "siteName": "COCO Republic",
+  "sourceHosts": [
+    "cocorepublic.com.au",
+    "cocorepublichelp.zendesk.com",
+    "store-hkpsknj5ns.mybigcommerce.com",
+    "store-mc0jqubfon.mybigcommerce.com",
+    "store-r9qus9llfb.mybigcommerce.com"
+  ],
+  "navigationFallbacks": {
+    "cocorepublic.co.nz": "/",
+    "viewer.ipaper.io": "/catalogues",
+    "republicpropertystyling.com.au": "/interior-design",
+    "lamericano.com.au": "/our-showrooms",
+    "olessio.com.au": "/olessio-wardrobes"
+  }
+}

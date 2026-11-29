@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "passName": "code",
+  "passed": true,
+  "verifiedAt": "2026-11-28T23:23:24.971Z",
+  "details": {
+    "cocoFiles": 14,
+    "coreFiles": 278,
+    "cocoExtensions": {
+      ".css": 1,
+      ".js": 2,
+      ".jpg": 6,
+      ".webp": 3,
+      ".png": 1,
+      ".json": 1
+    },
+    "coreExtensions": {
+      ".json": 2,
+      ".mjs": 274,
+      ".ps1": 1,
+      ".js": 1
+    },
+    "coreDocuments": 7,
+    "cocoDocuments": 4
+  }
+}

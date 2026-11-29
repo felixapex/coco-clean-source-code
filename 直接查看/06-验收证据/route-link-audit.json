@@ -1,0 +1,283 @@
+{
+  "pass": false,
+  "sourceOrigins": [
+    "https://cocorepublichelp.zendesk.com",
+    "https://republicpropertystyling.com.au"
+  ],
+  "inspectedPageCount": 5,
+  "inspectedLinkCount": 32,
+  "escapedCapturedRouteCount": 0,
+  "escapedSourceRouteCount": 0,
+  "uncapturedLocalRouteCount": 9,
+  "uncapturedLocalRoutes": [
+    "/",
+    "/auth/v3/register",
+    "/collections/all",
+    "/pages/about-us",
+    "/pages/connect",
+    "/pages/our-collection",
+    "/pages/our-projects",
+    "/pages/services",
+    "/policies/privacy-policy"
+  ],
+  "failures": [
+    {
+      "type": "uncaptured-local-route",
+      "route": "/hc/en-us/signin",
+      "href": "/auth/v3/register?brand_id=29730423461529&return_to=https%253A%252F%252Fcocorepublichelp.zendesk.com%252Fhc%252Fen-us%252Fsignin%253Fbrand_id%253D29730423461529&locale=en-us",
+      "targetRoute": "/auth/v3/register"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/hc/en-us/signin?matbox-viewport=mobile",
+      "href": "/auth/v3/register?brand_id=29730423461529&return_to=https%253A%252F%252Fcocorepublichelp.zendesk.com%252Fhc%252Fen-us%252Fsignin%253Fbrand_id%253D29730423461529&locale=en-us",
+      "targetRoute": "/auth/v3/register"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/about-us",
+      "targetRoute": "/pages/about-us"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/our-projects",
+      "targetRoute": "/pages/our-projects"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/services",
+      "targetRoute": "/pages/services"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/our-collection",
+      "targetRoute": "/pages/our-collection"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/connect",
+      "targetRoute": "/pages/connect"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/",
+      "targetRoute": "/"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/about-us",
+      "targetRoute": "/pages/about-us"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/our-projects",
+      "targetRoute": "/pages/our-projects"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/services",
+      "targetRoute": "/pages/services"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/our-collection",
+      "targetRoute": "/pages/our-collection"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/connect",
+      "targetRoute": "/pages/connect"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/our-projects",
+      "targetRoute": "/pages/our-projects"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/our-projects",
+      "targetRoute": "/pages/our-projects"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/about-us",
+      "targetRoute": "/pages/about-us"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/our-projects",
+      "targetRoute": "/pages/our-projects"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/services",
+      "targetRoute": "/pages/services"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/services#faq",
+      "targetRoute": "/pages/services"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/our-collection",
+      "targetRoute": "/pages/our-collection"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/pages/connect",
+      "targetRoute": "/pages/connect"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/",
+      "targetRoute": "/"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/policies/privacy-policy",
+      "targetRoute": "/policies/privacy-policy"
+    },
+    {
+      "type": "uncaptured-local-route",
+      "route": "/property-styling",
+      "href": "/collections/all",
+      "targetRoute": "/collections/all"
+    }
+  ],
+  "uniqueMissingTargets": [
+    {
+      "targetRoute": "/",
+      "type": "uncaptured-local-route",
+      "referenceCount": 2,
+      "status": "unresolved",
+      "referringRoutes": [
+        "/property-styling"
+      ],
+      "hrefs": [
+        "/"
+      ]
+    },
+    {
+      "targetRoute": "/auth/v3/register",
+      "type": "uncaptured-local-route",
+      "referenceCount": 2,
+      "status": "unresolved",
+      "referringRoutes": [
+        "/hc/en-us/signin",
+        "/hc/en-us/signin?matbox-viewport=mobile"
+      ],
+      "hrefs": [
+        "/auth/v3/register?brand_id=29730423461529&return_to=https%253A%252F%252Fcocorepublichelp.zendesk.com%252Fhc%252Fen-us%252Fsignin%253Fbrand_id%253D29730423461529&locale=en-us"
+      ]
+    },
+    {
+      "targetRoute": "/collections/all",
+      "type": "uncaptured-local-route",
+      "referenceCount": 1,
+      "status": "unresolved",
+      "referringRoutes": [
+        "/property-styling"
+      ],
+      "hrefs": [
+        "/collections/all"
+      ]
+    },
+    {
+      "targetRoute": "/pages/about-us",
+      "type": "uncaptured-local-route",
+      "referenceCount": 3,
+      "status": "unresolved",
+      "referringRoutes": [
+        "/property-styling"
+      ],
+      "hrefs": [
+        "/pages/about-us"
+      ]
+    },
+    {
+      "targetRoute": "/pages/connect",
+      "type": "uncaptured-local-route",
+      "referenceCount": 3,
+      "status": "unresolved",
+      "referringRoutes": [
+        "/property-styling"
+      ],
+      "hrefs": [
+        "/pages/connect"
+      ]
+    },
+    {
+      "targetRoute": "/pages/our-collection",
+      "type": "uncaptured-local-route",
+      "referenceCount": 3,
+      "status": "unresolved",
+      "referringRoutes": [
+        "/property-styling"
+      ],
+      "hrefs": [
+        "/pages/our-collection"
+      ]
+    },
+    {
+      "targetRoute": "/pages/our-projects",
+      "type": "uncaptured-local-route",
+      "referenceCount": 5,
+      "status": "unresolved",
+      "referringRoutes": [
+        "/property-styling"
+      ],
+      "hrefs": [
+        "/pages/our-projects"
+      ]
+    },
+    {
+      "targetRoute": "/pages/services",
+      "type": "uncaptured-local-route",
+      "referenceCount": 4,
+      "status": "unresolved",
+      "referringRoutes": [
+        "/property-styling"
+      ],
+      "hrefs": [
+        "/pages/services",
+        "/pages/services#faq"
+      ]
+    },
+    {
+      "targetRoute": "/policies/privacy-policy",
+      "type": "uncaptured-local-route",
+      "referenceCount": 1,
+      "status": "unresolved",
+      "referringRoutes": [
+        "/property-styling"
+      ],
+      "hrefs": [
+        "/policies/privacy-policy"
+      ]
+    }
+  ],
+  "sourceProtectedTargets": [],
+  "unresolvedResourceTargets": []
+}
