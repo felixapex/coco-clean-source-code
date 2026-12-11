@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "name": "matbox-importer-core",
+  "version": "2.10.0",
+  "role": "唯一通用导入器底层",
+  "platformAdapters": [
+    "shopify",
+    "web",
+    "wix"
+  ],
+  "sharedCapabilities": [
+    "永久页面数字ID",
+    "组件原名核对与自动命名",
+    "组件指纹与重复复用",
+    "可编辑组件合同",
+    "3D功能门",
+    "页面断点续跑",
+    "正式组件交付",
+    "临时固定尺寸退出",
+    "页面稳定截图",
+    "全门禁验收"
+  ],
+  "excluded": [
+    "生成网站",
+    "客户站点专用补丁",
+    "浏览器缓存",
+    "临时截图",
+    "node_modules"
+  ],
+  "verification": {
+    "checkedAt": "2026-12-11",
+    "command": "npm test",
+    "tests": 772,
+    "passed": 771,
+    "failed": 0,
+    "skipped": 1,
+    "safetyCheck": {
+      "command": "npm run check",
+      "tests": 3,
+      "passed": 3,
+      "failed": 0
+    }
+  }
+}

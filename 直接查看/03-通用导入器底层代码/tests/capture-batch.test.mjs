@@ -202,8 +202,9 @@ test('capture package freezes the live page, captures the painted frame, then se
   const source = await import('node:fs/promises').then((fs) => fs.readFile(new URL('../src/import-core/capture/chromium-capture.mjs', import.meta.url), 'utf8'));
   const liveFreeze = source.indexOf("data-matbox-live-freeze");
   const serialize = source.indexOf('const renderedDocumentEval');
-  const screenshot = source.indexOf('const screenshotCapture = await capturePaintedScreenshot');
-  assert.ok(liveFreeze > 0 && liveFreeze < screenshot && screenshot < serialize);
+  const screenshot = source.indexOf('const stableScreenshot = await captureStablePresentation');
+  const acceptedScreenshot = source.indexOf('const screenshotCapture = stableScreenshot.result');
+  assert.ok(liveFreeze > 0 && liveFreeze < screenshot && screenshot < acceptedScreenshot && acceptedScreenshot < serialize);
 });
 
 test('capture package loads eager images before measuring the lazy-scroll range', async () => {

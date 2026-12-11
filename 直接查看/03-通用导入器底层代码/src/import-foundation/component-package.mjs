@@ -40,6 +40,20 @@ function unique(values) {
   return [...new Set(values.filter(Boolean))];
 }
 
+function normalizeAssetHref(value) {
+  let href = String(value || '').trim();
+  href = href
+    .replace(/&quot;|&#34;|&#x22;/gi, '"')
+    .replace(/&apos;|&#39;|&#x27;/gi, "'")
+    .replace(/&amp;/gi, '&')
+    .trim();
+  if ((href.startsWith('"') && href.endsWith('"'))
+    || (href.startsWith("'") && href.endsWith("'"))) {
+    href = href.slice(1, -1).trim();
+  }
+  return href;
+}
+
 function extractStyles(markup) {
   const styles = [];
   const implementation = String(markup || '').replace(/<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi, (_full, css) => {
@@ -50,8 +64,9 @@ function extractStyles(markup) {
 }
 
 function referencedAssets(component, implementation, styles) {
-  const activeImplementation = String(implementation).replace(/<!--[\s\S]*?-->/g, '');
-  const activeStyles = String(styles).replace(/<!--[\s\S]*?-->/g, '');
+  const variantMarkup = (component?.variants || []).map((variant) => variant?.markup || '').join('\n');
+  const activeImplementation = `${implementation}\n${variantMarkup}`.replace(/<!--[\s\S]*?-->/g, '');
+  const activeStyles = `${styles}\n${variantMarkup}`.replace(/<!--[\s\S]*?-->/g, '');
   const markupAssets = [...activeImplementation.matchAll(/(?:^|\s)(?:src|poster)\s*=\s*(["'])([^"']+)\1/gi)]
     .map((match) => match[2]);
   const cssAssets = [...activeStyles.matchAll(/url\(\s*(?:["']([^"']+)["']|([^)'"\s]+))\s*\)/gi)]
@@ -60,7 +75,7 @@ function referencedAssets(component, implementation, styles) {
     ...(component?.contract?.assets || []),
     ...markupAssets,
     ...cssAssets,
-  ]).filter((href) => !/^(?:data:|about:blank|#)/i.test(href));
+  ].map(normalizeAssetHref)).filter((href) => !/^(?:data:|about:blank|#)/i.test(href));
 }
 
 function interactionContract(implementation, declaredStates = []) {
@@ -121,19 +136,28 @@ function remoteIframe(markup) {
   });
 }
 
-export function createPortableComponentPackage(component, { assetManifest = [], verification = {} } = {}) {
+export function createPortableComponentPackage(component, {
+  assetManifest = [],
+  verification = {},
+  status = 'materialized',
+} = {}) {
+  if (!['materialized', 'accepted', 'registered'].includes(status)) {
+    throw new TypeError(`Unsupported component package status: ${status}`);
+  }
   const componentId = String(component?.matboxComponentId || '');
   const defaultVariant = component?.variants?.[0];
   const sourceMarkup = String(defaultVariant?.markup || component?.sourceMarkup || '');
   const { implementation, styles } = extractStyles(sourceMarkup);
-  const assetsByHref = new Map((assetManifest || []).filter((asset) => asset?.href).map((asset) => [asset.href, asset]));
+  const assetsByHref = new Map((assetManifest || [])
+    .filter((asset) => asset?.href)
+    .map((asset) => [normalizeAssetHref(asset.href), asset]));
   const assetHrefs = referencedAssets(component, implementation, styles);
   const assets = assetHrefs.map((href) => {
     const resolved = assetsByHref.get(href);
     return resolved ? { ...resolved, href, resolved: true } : { href, resolved: false };
   });
   const interactions = interactionContract(implementation, component?.contract?.interactionStates || []);
-  const schema = { ...(component?.schema || {}), status: 'materialized' };
+  const schema = { ...(component?.schema || {}), status };
   const presets = Array.isArray(schema.presets) ? schema.presets : [];
   const implementationFile = implementation.trim();
   const stylesFile = styles ? `${styles}\n` : '';
@@ -162,7 +186,7 @@ export function createPortableComponentPackage(component, { assetManifest = [], 
     componentType: component?.sourceSectionType || schema.type || '',
     componentKind: 'section',
     componentVersion: 1,
-    status: 'materialized',
+    status,
     source: {
       sectionId: component?.sourceSectionId || null,
       sectionType: component?.sourceSectionType || null,
@@ -178,7 +202,7 @@ export function createPortableComponentPackage(component, { assetManifest = [], 
     files: fileEntries,
   };
   files['manifest.json'] = json(manifest);
-  return { componentId, status: 'materialized', files, manifest };
+  return { componentId, status, files, manifest };
 }
 
 export function auditPortableComponentPackage(packageRecord, { requireAccepted = false } = {}) {

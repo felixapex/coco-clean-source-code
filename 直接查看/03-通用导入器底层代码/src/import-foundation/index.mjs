@@ -14,3 +14,4 @@ export * from './resource-contract.mjs';
 export * from './resource-freezer.mjs';
 export * from './component-acceptance.mjs';
 export * from './component-package.mjs';
+export * from './formal-component-delivery.mjs';

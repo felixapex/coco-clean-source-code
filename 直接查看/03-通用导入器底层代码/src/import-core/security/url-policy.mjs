@@ -2,13 +2,16 @@ import dns from 'node:dns/promises';
 import net from 'node:net';
 
 const ALLOWED_SCHEMES = new Set(['http:', 'https:']);
-
-function ipv4Parts(ip) {
-  return ip.split('.').map(Number);
-}
+const SENSITIVE_AUTH_HOSTS = new Set([
+  'accounts.google.com',
+  'myaccount.google.com',
+  'login.microsoftonline.com',
+  'login.live.com',
+  'appleid.apple.com',
+]);
 
 function classifyIpv4(ip) {
-  const [a,b] = ipv4Parts(ip);
+  const [a, b] = ip.split('.').map(Number);
   if (a === 127) return 'loopback';
   if (a === 10) return 'private';
   if (a === 172 && b >= 16 && b <= 31) return 'private';
@@ -22,20 +25,16 @@ function classifyIpv4(ip) {
   return null;
 }
 
-function normalizeIpv6(ip) {
-  return ip.toLowerCase().split('%')[0];
-}
-
 function classifyIpv6(ip) {
-  const v = normalizeIpv6(ip);
-  if (v === '::1') return 'loopback';
-  if (v === '::') return 'unspecified/reserved';
-  if (v.startsWith('fe8') || v.startsWith('fe9') || v.startsWith('fea') || v.startsWith('feb')) return 'link-local';
-  if (v.startsWith('fc') || v.startsWith('fd')) return 'private';
-  if (v.startsWith('ff')) return 'multicast';
-  if (v.startsWith('2001:db8:')) return 'documentation';
-  if (v.startsWith('::ffff:')) {
-    const mapped = v.slice('::ffff:'.length);
+  const value = ip.toLowerCase().split('%')[0];
+  if (value === '::1') return 'loopback';
+  if (value === '::') return 'unspecified/reserved';
+  if (/^fe[89ab]/.test(value)) return 'link-local';
+  if (value.startsWith('fc') || value.startsWith('fd')) return 'private';
+  if (value.startsWith('ff')) return 'multicast';
+  if (value.startsWith('2001:db8:')) return 'documentation';
+  if (value.startsWith('::ffff:')) {
+    const mapped = value.slice('::ffff:'.length);
     if (net.isIP(mapped) === 4) return classifyIpv4(mapped);
   }
   return null;
@@ -55,21 +54,30 @@ export function validateUrlSyntax(rawUrl) {
   } catch {
     throw new Error('Invalid URL');
   }
-  if (!ALLOWED_SCHEMES.has(url.protocol)) {
-    throw new Error(`Unsupported scheme: ${url.protocol}`);
-  }
+  if (!ALLOWED_SCHEMES.has(url.protocol)) throw new Error(`Unsupported scheme: ${url.protocol}`);
   if (!url.hostname) throw new Error('URL hostname is required');
   if (url.username || url.password) throw new Error('Credentials in URL are not allowed');
   return url;
 }
 
+export function isSensitiveAuthenticationUrl(rawUrl) {
+  let url;
+  try {
+    url = validateUrlSyntax(rawUrl);
+  } catch {
+    return false;
+  }
+  return SENSITIVE_AUTH_HOSTS.has(url.hostname.toLowerCase());
+}
+
 export async function resolveAndValidateUrl(rawUrl, options = {}) {
   const url = validateUrlSyntax(rawUrl);
+  if (isSensitiveAuthenticationUrl(url.href)) {
+    throw new Error(`Sensitive account or authentication URL is not allowed: ${url.hostname}`);
+  }
   const resolver = options.resolver ?? ((hostname) => dns.lookup(hostname, { all: true, verbatim: true }));
   const literalFamily = net.isIP(url.hostname);
-  const records = literalFamily
-    ? [{ address: url.hostname, family: literalFamily }]
-    : await resolver(url.hostname);
+  const records = literalFamily ? [{ address: url.hostname, family: literalFamily }] : await resolver(url.hostname);
   if (!Array.isArray(records) || records.length === 0) throw new Error('DNS returned no addresses');
   const addresses = [];
   for (const record of records) {

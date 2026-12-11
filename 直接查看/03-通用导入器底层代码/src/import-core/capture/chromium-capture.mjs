@@ -8,6 +8,10 @@ import { installBrowserRequestGuard } from '../security/browser-request-guard.mj
 import { runPersistentWorkerPool } from '../pipeline/persistent-worker-pool.mjs';
 import { summarizeInteractionInventory } from './interaction-stability.mjs';
 import {
+  captureStablePresentation,
+  presentationChildListsDiffer,
+} from './presentation-stable-capture.mjs';
+import {
   createObservedPageReadinessMonitor,
   sampleObservedPageState,
 } from './observed-page-readiness.mjs';
@@ -613,8 +617,15 @@ async function settleVisualDocument(client) {
       const phaseTimings = {};
       const capturedDocument = document.documentElement.hasAttribute('data-matbox-source-client-width');
       let phaseStarted = performance.now();
-      const imageDeadlines = new WeakMap();
-      const imageSources = new WeakMap();
+      // The same page can enter visual settling more than once. Keep one
+      // deadline per image URL across all settle passes so a hung request is
+      // never granted a fresh timeout merely because another pass started.
+      const imageWaitState = globalThis.__matboxCaptureImageWaitState ||= {
+        deadlines: new WeakMap(),
+        sources: new WeakMap(),
+      };
+      const imageDeadlines = imageWaitState.deadlines;
+      const imageSources = imageWaitState.sources;
       let imageWaitBudgetMs = 5000;
       const isRenderRelevantImage = (image) => {
         const rect = image.getBoundingClientRect();
@@ -2411,9 +2422,80 @@ async function collectArtifacts(client, options = {}) {
     captureTimings.beforeSnapshotExpressionMs = Date.now() - stageStartedAt;
   }
   stageStartedAt = Date.now();
-  const screenshotCapture = await capturePaintedScreenshot(client, options);
+  await client.send('Runtime.evaluate', {
+    expression: `(() => {
+      window.__matboxRecordScreenshotPresentationState = () => {
+        const attributes = [
+          'class', 'style', 'hidden', 'open', 'inert',
+          'aria-hidden', 'aria-expanded', 'aria-pressed', 'aria-selected',
+          'data-state', 'data-expanded'
+        ];
+        window.__matboxScreenshotPresentationState = Array.from(document.querySelectorAll('*')).map((node) => ({
+          node,
+          renderRelevant: node.getClientRects().length > 0,
+          children: Array.from(node.childNodes).map((child) => ({
+            node: child,
+            nodeValue: child.nodeType === Node.TEXT_NODE || child.nodeType === Node.COMMENT_NODE
+              ? child.nodeValue
+              : null
+          })),
+          attributes: attributes.map((name) => [name, node.hasAttribute(name), node.getAttribute(name)])
+        }));
+        return window.__matboxScreenshotPresentationState.length;
+      };
+      return window.__matboxRecordScreenshotPresentationState();
+    })()`,
+    returnByValue: true,
+  });
+  const stableScreenshot = await captureStablePresentation({
+    initialSnapshotTaken: true,
+    capture: () => capturePaintedScreenshot(client, options),
+    snapshot: () => client.send('Runtime.evaluate', {
+      expression: 'window.__matboxRecordScreenshotPresentationState()',
+      returnByValue: true,
+    }),
+    countChanges: async () => {
+      const result = await client.send('Runtime.evaluate', {
+        expression: `(() => {
+          const presentationChildListsDiffer = ${presentationChildListsDiffer.toString()};
+          let changed = 0;
+          for (const entry of window.__matboxScreenshotPresentationState || []) {
+            const node = entry?.node;
+            if (!node) { changed += 1; continue; }
+            const expectedChildren = (entry.children || []).map((child) => child.node);
+            const currentChildren = Array.from(node.childNodes || []);
+            const childrenChanged = presentationChildListsDiffer(expectedChildren, currentChildren);
+            const contentRenderRelevant = entry.renderRelevant
+              || (childrenChanged && node.getClientRects().length > 0);
+            const ignoreStableChildren = node.getAttribute?.('data-matbox-presentation-stable-ignore-children') === 'true';
+            if (childrenChanged && contentRenderRelevant && !ignoreStableChildren) changed += 1;
+            for (const child of entry.children || []) {
+              if (contentRenderRelevant && child.nodeValue !== null && child.node.nodeValue !== child.nodeValue) changed += 1;
+            }
+            for (const [name, existed, value] of entry.attributes || []) {
+              if (node.hasAttribute(name) !== existed) changed += 1;
+              else if (existed && node.getAttribute(name) !== (value ?? '')) changed += 1;
+            }
+          }
+          return changed;
+        })()`,
+        returnByValue: true,
+      });
+      return result.result?.value ?? 0;
+    },
+    settle: () => client.send('Runtime.evaluate', {
+      expression: `(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return true;
+      })()`,
+      awaitPromise: true,
+      returnByValue: true,
+    }),
+  });
+  const screenshotCapture = stableScreenshot.result;
   captureTimings.screenshotMs = Date.now() - stageStartedAt;
   visualReadiness.screenshotTileCount = screenshotCapture.tileCount;
+  visualReadiness.screenshotPresentationRecaptures = stableScreenshot.recaptures;
   stageStartedAt = Date.now();
   // A responsive or lazy image can switch currentSrc while the full-page paint
   // is being captured. Freeze every remaining non-data image after that paint;

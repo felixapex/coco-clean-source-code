@@ -16,6 +16,7 @@ export function evaluateExistingStagePromotion({ stageDir, evidence = {} } = {})
     validationIssues,
     componentRegistry,
     pageCompositions,
+    captureGeometry,
   } = evidence;
   if (!stageStatus || stageStatus.failedGates?.length > 0) {
     failures.push({ gate: 'stage-status', failures: stageStatus?.failedGates || ['missing-stage-status'] });
@@ -30,6 +31,16 @@ export function evaluateExistingStagePromotion({ stageDir, evidence = {} } = {})
   }
   if (!editableContractAudit?.pass) failures.push({ gate: 'editable-contract', failures: editableContractAudit?.failures || [] });
   if (!routeLinkAudit?.pass) failures.push({ gate: 'route-links', failures: routeLinkAudit?.failures || [] });
+  const expectedStageRoot = path.resolve(stageDir);
+  const validCaptureGeometry = captureGeometry?.pass
+    && Number(captureGeometry.failureCount || 0) === 0
+    && path.resolve(captureGeometry.root || '') === expectedStageRoot;
+  const validStageCaptureGeometry = stageStatus?.captureGeometry?.pass
+    && Number(stageStatus.captureGeometry.failureCount || 0) === 0
+    && path.resolve(stageStatus.captureGeometry.root || '') === expectedStageRoot;
+  if (!validCaptureGeometry || !validStageCaptureGeometry) {
+    failures.push({ gate: 'capture-geometry', failures: captureGeometry?.failures || ['missing-or-stale-capture-geometry-evidence'] });
+  }
   if (!imageRecoveryBlockers?.pass
     || Number(imageRecoveryBlockers.blockedUniqueSourceCount || 0) !== 0
     || Number(imageRecoveryBlockers.blockedRouteCount || 0) !== 0) {
@@ -66,6 +77,7 @@ export async function promoteExistingStage({ stageDir, acceptedDir, evidence } =
       imageRecovery: true,
       validationIssues: true,
       componentLibrary: true,
+      captureGeometry: true,
     },
   };
   await writeAtomicVerified(

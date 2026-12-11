@@ -1,4 +1,8 @@
-import { resolveAndValidateUrl, validateUrlSyntax } from './url-policy.mjs';
+import {
+  isSensitiveAuthenticationUrl,
+  resolveAndValidateUrl,
+  validateUrlSyntax,
+} from './url-policy.mjs';
 
 function normalizeEntry(params, verdict) {
   return {
@@ -10,12 +14,29 @@ function normalizeEntry(params, verdict) {
   };
 }
 
+export function isAlreadySettledInterceptionError(error) {
+  return /Invalid InterceptionId/i.test(String(error?.message ?? error));
+}
+
+async function settleInterceptedRequest(client, command, params, stats) {
+  try {
+    await client.send(command, params);
+  } catch (error) {
+    if (!isAlreadySettledInterceptionError(error)) throw error;
+    stats.interceptionRaces.push({
+      command,
+      requestId: params.requestId,
+      reason: String(error?.message ?? error),
+    });
+  }
+}
+
 export async function installBrowserRequestGuard(client, options = {}) {
   if (!client?.send || !client?.onEvent) throw new Error('CDP client with send() and onEvent() is required');
-  const stats = { allowed: [], blocked: [] };
-  const resolver = options.resolver;
-  const onBlocked = options.onBlocked;
-  const onAllowed = options.onAllowed;
+  const stats = { allowed: [], blocked: [], cleanupErrors: [], interceptionRaces: [] };
+  const { resolver, onBlocked, onAllowed } = options;
+  const mode = options.mode ?? 'full';
+  if (!['full', 'sensitive-auth-only'].includes(mode)) throw new Error(`Unsupported browser request guard mode: ${mode}`);
   const pending = new Set();
   let eventRevision = 0;
 
@@ -32,26 +53,40 @@ export async function installBrowserRequestGuard(client, options = {}) {
     const work = (async () => {
       const requestId = params.requestId;
       const rawUrl = params.request?.url ?? '';
+      let policyError = null;
       try {
-        // Syntax check is done first so unsupported schemes / URL credentials fail before DNS.
         validateUrlSyntax(rawUrl);
-        await resolveAndValidateUrl(rawUrl, { resolver });
+        if (isSensitiveAuthenticationUrl(rawUrl)) {
+          throw new Error(`Sensitive account or authentication URL is not allowed: ${new URL(rawUrl).hostname}`);
+        }
+        if (mode === 'full') await resolveAndValidateUrl(rawUrl, { resolver });
+      } catch (error) {
+        policyError = error;
+      }
+
+      if (!policyError) {
         const entry = normalizeEntry(params, { decision: 'allow' });
         stats.allowed.push(entry);
         await onAllowed?.(entry);
-        await client.send('Fetch.continueRequest', { requestId });
-      } catch (error) {
+        await settleInterceptedRequest(client, 'Fetch.continueRequest', { requestId }, stats);
+      } else {
         const entry = normalizeEntry(params, {
           decision: 'block',
-          reason: String(error?.message ?? error),
+          reason: String(policyError?.message ?? policyError),
         });
         stats.blocked.push(entry);
         await onBlocked?.(entry);
-        await client.send('Fetch.failRequest', { requestId, errorReason: 'BlockedByClient' });
+        await settleInterceptedRequest(client, 'Fetch.failRequest', {
+          requestId,
+          errorReason: 'BlockedByClient',
+        }, stats);
       }
     })();
     pending.add(work);
-    work.finally(() => pending.delete(work));
+    work.then(
+      () => pending.delete(work),
+      () => pending.delete(work),
+    );
     return work;
   });
 
@@ -70,7 +105,11 @@ export async function installBrowserRequestGuard(client, options = {}) {
     async close() {
       off?.();
       await Promise.allSettled([...pending]);
-      await client.send('Fetch.disable');
+      try {
+        await client.send('Fetch.disable');
+      } catch (error) {
+        stats.cleanupErrors.push(String(error?.message ?? error));
+      }
     },
   };
 }

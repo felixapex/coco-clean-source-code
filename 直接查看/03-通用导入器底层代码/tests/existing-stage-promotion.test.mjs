@@ -10,8 +10,19 @@ import {
 } from '../scripts/lib/existing-stage-promotion.mjs';
 
 function passingEvidence(stageDir) {
+  const captureGeometry = {
+    pass: true,
+    root: path.resolve(stageDir),
+    failureCount: 0,
+    failures: [],
+  };
   return {
-    stageStatus: { failedGates: [], routeLinkAudit: { pass: true }, stylesheetRecovery: { pass: true } },
+    stageStatus: {
+      failedGates: [],
+      routeLinkAudit: { pass: true },
+      stylesheetRecovery: { pass: true },
+      captureGeometry,
+    },
     checkpointIntegrity: { pass: true, stageDir: path.resolve(stageDir), replayFileCount: 2, failureCount: 0 },
     editableContractAudit: { pass: true, failures: [] },
     routeLinkAudit: { pass: true, inspectedPageCount: 2, failures: [] },
@@ -19,6 +30,7 @@ function passingEvidence(stageDir) {
     validationIssues: { pass: true, summary: { blocking: 0, open: 0 } },
     componentRegistry: { components: [{ componentId: 'hero' }] },
     pageCompositions: [{ route: '/' }, { route: '/products/chair' }],
+    captureGeometry,
   };
 }
 
